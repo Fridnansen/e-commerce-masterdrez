@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Masterdrez - Tienda</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Bootswatch Cyborg (tema negro/azul) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.5/dist/cyborg/bootstrap.min.css" />
+  <style>
+    html,body { height:100%; }
+    body {
+      background-color: #000;
+      color: #0d6efd; /* texto azul */
+      padding-top: 1rem;
+      padding-bottom: 2rem;
+    }
+    .card { background: rgba(20,20,20,0.9); border: 1px solid rgba(13,110,253,0.15); }
+    .card-title, .card-text { color: #9ec1ff; }
+    .navbar-brand { color: #7fc1ff !important; font-weight:700; }
+    .price { color: #a3e1ff; font-weight:700; }
+    footer { margin-top:2rem; color: #7aaeff; text-align:center; }
+    .logo-small { height:36px; object-fit:contain; margin-right:8px; }
+    .img-thumb { height:200px; object-fit:cover; }
+    @media (max-width:576px) {
+      .img-thumb { height:140px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React + ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Babel para JSX en navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+  const { useState, useEffect } = React;
+
+  // ✅ BASE URL de GitHub Pages
+  const IMG_BASE = "https://fridnansen.github.io/masterweb/img";
+
+  // ✅ Productos Masterdrez con imágenes desde GitHub Pages
+  const PRODUCTS = [
+    {
+      id: "jm-001",
+      title: "Juego de Mesa Masterdrez",
+      price: 65000,
+      category: "Físico",
+      description: "Tablero Masterdrez versión física, incluye set de piezas para 4 jugadores y reglamento impreso.",
+      image: `${IMG_BASE}/Juego.jpg`
+    },
+    {
+      id: "rl-002",
+      title: "Reloj del Masterdrez",
+      price: 120000,
+      category: "Físico",
+      description: "Reloj digital especial para partidas Masterdrez con soporte para 4 jugadores y control de tiempos.",
+      image: `${IMG_BASE}/Reloj.jpg`
+    },
+    {
+      id: "rm-003",
+      title: "Reglas, Manual y Libros (Impresos)",
+      price: 15000,
+      category: "Físico",
+      description: "Compendio impreso con historia, reglas oficiales, manual de tácticas y ejemplos de partidas.",
+      image: `${IMG_BASE}/Libros.jpg`
+    },
+    {
+      id: "vj-004",
+      title: "Videojuego 3D Masterdrez (App)",
+      price: 20000,
+      category: "Virtual",
+      description: "Software del videojuego 3D del Masterdrez para PC — incluye instalador y material digital extra.",
+      image: `${IMG_BASE}/Videojuego.jpg`
+    },
+    {
+      id: "cv-005",
+      title: "Curso Masterdrez Online",
+      price: 25000,
+      category: "Virtual",
+      description: "Curso online con lecciones en vídeo, ejercicios y partidas comentadas para dominar Masterdrez.",
+      image: `${IMG_BASE}/Cursos.jpg`
+    },
+    {
+      id: "mp-006",
+      title: "Libros en PDF (Descarga)",
+      price: 10000,
+      category: "Virtual",
+      description: "Historia, reglas, libros y manual en PDF (para descarga inmediata).",
+      image: `${IMG_BASE}/Virtuales.jpg`
+    }
+  ];
+
+  function App(){
+    const [page, setPage] = useState('home'); // 'home' | 'cart' | 'about' | 'contact'
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [cart, setCart] = useState(() => {
+      try {
+        const s = localStorage.getItem('md_cart');
+        return s ? JSON.parse(s) : [];
+      } catch {
+        return [];
+      }
+    });
+
+    // Simula carga de productos
+    useEffect(() => {
+      setLoading(true);
+      setTimeout(() => {
+        setProducts(PRODUCTS);
+        setLoading(false);
+      }, 300);
+    }, []);
+
+    useEffect(() => {
+      try {
+        localStorage.setItem('md_cart', JSON.stringify(cart));
+      } catch {}
+    }, [cart]);
+
+    function addToCart(product){
+      setCart(prev => [...prev, product]);
+    }
+
+    function clearCart(){
+      setCart([]);
+    }
+
+    return (
+      <div className="container">
+        <Nav page={page} setPage={setPage} cartCount={cart.length} />
+        <main>
+          {page === 'home' && (
+            <div>
+              <Header />
+              <section className="mt-4">
+                {loading && <div className="alert alert-info">Cargando productos...</div>}
+                {error && <div className="alert alert-danger">Error al cargar productos. Inténtalo más tarde.</div>}
+                {!loading && !error && (
+                  <ProductGrid products={products} onAdd={addToCart} />
+                )}
+              </section>
+            </div>
+          )}
+
+          {page === 'cart' && <CartView items={cart} onClear={clearCart} />}
+          {page === 'about' && <About /> }
+          {page === 'contact' && <Contact /> }
+        </main>
+
+        <footer>
+          <p>© Masterdrez — Preentrega</p>
+        </footer>
+      </div>
+    );
+  }
+
+  function Nav({ page, setPage, cartCount }){
+    return (
+      <nav className="navbar navbar-expand-lg navbar-dark bg-dark rounded">
+        <div className="container-fluid">
+          <a className="navbar-brand" href="#" onClick={(e)=>{e.preventDefault(); setPage('home');}}>
+            <img src={`${IMG_BASE}/Logo.ico`} className="logo-small" alt="logo" /> Masterdrez
+          </a>
+          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span className="navbar-toggler-icon"></span>
+          </button>
+          <div className="collapse navbar-collapse" id="navMenu">
+            <ul className="navbar-nav me-auto mb-2 mb-lg-0">
+              <li className="nav-item">
+                <a className={"nav-link " + (page==='home' ? 'active' : '')} href="#" onClick={(e)=>{e.preventDefault(); setPage('home');}}>Productos</a>
+              </li>
+              <li className="nav-item">
+                <a className={"nav-link " + (page==='about' ? 'active' : '')} href="#" onClick={(e)=>{e.preventDefault(); setPage('about');}}>About</a>
+              </li>
+              <li className="nav-item">
+                <a className={"nav-link " + (page==='contact' ? 'active' : '')} href="#" onClick={(e)=>{e.preventDefault(); setPage('contact');}}>Contacto</a>
+              </li>
+            </ul>
+            <div className="d-flex">
+              <button className="btn btn-outline-primary me-2" onClick={()=>setPage('cart')}>
+                Carrito ({cartCount})
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+    );
+  }
+
+  function Header(){
+    return (
+      <div className="jumbotron p-4 rounded bg-black border border-1 mb-3">
+        <h1 className="display-6 text-primary">Tienda Masterdrez</h1>
+        <p className="lead text-muted">Bienvenido a la tienda oficial de Masterdrez — productos físicos y digitales.</p>
+      </div>
+    );
+  }
+
+  function ProductGrid({ products, onAdd }){
+    return (
+      <div className="row">
+        {products.map(p => (
+          <div className="col-sm-6 col-md-4 mb-4" key={p.id}>
+            <div className="card h-100">
+              <img src={p.image} className="card-img-top img-thumb" alt={p.title}
+                   onError={(e)=>{ e.target.src = 'https://via.placeholder.com/400x300?text=Masterdrez'; }} />
+              <div className="card-body d-flex flex-column">
+                <h5 className="card-title">{p.title}</h5>
+                <p className="card-text">{p.description}</p>
+                <div className="mt-auto d-flex justify-content-between align-items-center">
+                  <span className="price">${p.price.toLocaleString('es-AR')}</span>
+                  <button className="btn btn-primary btn-sm" onClick={()=>onAdd(p)}>Agregar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  function CartView({ items, onClear }){
+    const total = items.reduce((s, it) => s + (it.price || 0), 0);
+    return (
+      <div>
+        <h2>Carrito de compras</h2>
+        {items.length === 0 ? (
+          <div className="alert alert-secondary">El carrito está vacío.</div>
+        ) : (
+          <div>
+            <ul className="list-group mb-3">
+              {items.map((it, idx) => (
+                <li key={idx} className="list-group-item d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>{it.title}</strong><div className="small text-muted">{it.category}</div>
+                  </div>
+                  <span>${(it.price || 0).toLocaleString('es-AR')}</span>
+                </li>
+              ))}
+            </ul>
+            <h5>Total: ${total.toLocaleString('es-AR')}</h5>
+            <div className="mt-2">
+              <button className="btn btn-danger me-2" onClick={onClear}>Vaciar Carrito</button>
+              <button className="btn btn-success" onClick={()=>alert('Simulación de pago — integrar pasarela en versión final')}>Proceder al pago</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function About(){
+    return (
+      <div>
+        <h2>Acerca de Masterdrez</h2>
+        <p>Masterdrez es un proyecto de ajedrez para cuatro jugadores con versión física y digital. Esta tienda ofrece productos oficiales, manuales y cursos.</p>
+      </div>
+    );
+  }
+
+  function Contact(){
+    const [form, setForm] = useState({ nombre:'', email:'', mensaje:'' });
+    function handleChange(e){
+      setForm({...form, [e.target.name]: e.target.value});
+    }
+    function handleSubmit(e){
+      e.preventDefault();
+      alert('Gracias, ' + (form.nombre || 'usuario') + '. Su mensaje fue enviado (simulado).');
+      setForm({ nombre:'', email:'', mensaje:'' });
+    }
+    return (
+      <div>
+        <h2>Contacto</h2>
+        <form onSubmit={handleSubmit}>
+          <div className="mb-3">
+            <label className="form-label">Nombre</label>
+            <input name="nombre" value={form.nombre} onChange={handleChange} type="text" className="form-control" required />
+          </div>
+          <div className="mb-3">
+            <label className="form-label">Email</label>
+            <input name="email" value={form.email} onChange={handleChange} type="email" className="form-control" required />
+          </div>
+          <div className="mb-3">
+            <label className="form-label">Mensaje</label>
+            <textarea name="mensaje" value={form.mensaje} onChange={handleChange} className="form-control" rows="4" required />
+          </div>
+          <button type="submit" className="btn btn-primary">Enviar</button>
+        </form>
+      </div>
+    );
+  }
+
+  // Render
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
